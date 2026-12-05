@@ -8,6 +8,7 @@ log.transports.console.level = "info";
 log.initialize({ spyRendererConsole: true });
 
 import { inheritLoginShellEnv } from "./login-shell-env.js";
+import { configureLinuxInputMethod } from "./features/linux-input-method.js";
 
 import { createBrowserProfileCatalog } from "./features/browser-profile-catalog.js";
 import path from "node:path";
@@ -379,9 +380,20 @@ if (forcedUserDataDir) {
 // Must run before app.whenReady().
 const electronFlags = process.env.PASEO_ELECTRON_FLAGS?.trim();
 if (electronFlags) {
-  for (const token of electronFlags.split(/\s+/)) {
+  const tokens = electronFlags.split(/\s+/);
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index]!;
     const [key, ...rest] = token.replace(/^--/, "").split("=");
-    app.commandLine.appendSwitch(key, rest.join("=") || undefined);
+    let value = rest.join("=") || undefined;
+    const backend = key === "ozone-platform" || key === "ozone-platform-hint";
+    if (backend && !token.includes("=")) {
+      const following = tokens[index + 1];
+      if (!following || following.startsWith("-")) continue;
+      value = following;
+      index++;
+    }
+    if (backend && app.commandLine.hasSwitch(key)) continue;
+    app.commandLine.appendSwitch(key, value);
   }
   log.info("[electron-flags]", electronFlags);
 }
@@ -1185,6 +1197,9 @@ async function bootstrap(): Promise<void> {
     return;
   }
 
+  if (configureLinuxInputMethod()) {
+    log.info("[input-method] using reconnectable IBus portal");
+  }
   await app.whenReady();
   installAppSessionPermissions(session.defaultSession, {
     trustedOrigin: APP_TRUSTED_ORIGIN,
