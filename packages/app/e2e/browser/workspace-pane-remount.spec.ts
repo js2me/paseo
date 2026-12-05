@@ -66,7 +66,6 @@ test.describe("Workspace pane mounting", () => {
     const first = await withWorkspace({ prefix: "deck-expiry-first-" });
     const second = await withWorkspace({ prefix: "deck-expiry-second-" });
     const third = await withWorkspace({ prefix: "deck-expiry-third-" });
-    const oneMinute = 60_000;
 
     await page.clock.install();
     await gotoAppShell(page);
@@ -78,12 +77,12 @@ test.describe("Workspace pane mounting", () => {
 
     await selectWorkspaceInSidebar(page, second.workspaceId);
     await expect(page).toHaveURL(buildHostWorkspaceRoute(getServerId(), second.workspaceId));
-    await page.clock.fastForward(9 * oneMinute);
+    await page.clock.fastForward(54_000);
     await expectNodeConnected(composer);
 
     await selectWorkspaceInSidebar(page, third.workspaceId);
     await expect(page).toHaveURL(buildHostWorkspaceRoute(getServerId(), third.workspaceId));
-    await page.clock.fastForward(2 * oneMinute);
+    await page.clock.fastForward(12_000);
     await expect.poll(() => isRenderedNodeConnected(composer)).toBe(false);
   });
 

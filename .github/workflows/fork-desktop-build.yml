@@ -39,7 +39,7 @@ jobs:
               --draft --prerelease --latest=false --title "Paseo Desktop $version" --notes-file - <<EOF
           Unofficial desktop build of \`$GITHUB_REPOSITORY\` from commit \`$GITHUB_SHA\`.
 
-          Includes [renderer responsiveness](https://github.com/getpaseo/paseo/pull/10777), [Linux IBus recovery](https://github.com/getpaseo/paseo/pull/9629), and [native DevTools and background capture](https://github.com/getpaseo/paseo/pull/9443).
+          Includes [renderer responsiveness](https://github.com/getpaseo/paseo/pull/10777), [Linux IBus recovery](https://github.com/getpaseo/paseo/pull/9629), and [native DevTools and background capture](https://github.com/getpaseo/paseo/pull/9443). Keeps the fork’s three-workspace, one-minute retention limits from [#10234](https://github.com/getpaseo/paseo/pull/10234).
 
           Download the installer for your platform from Assets. Installers appear as each build passes its smoke checks. macOS packages are ad-hoc signed but not notarized. Windows packages do not carry the official Paseo signature. Install updates from this fork manually.
 
