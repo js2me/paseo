@@ -1,0 +1,62 @@
+name: Complete fork Apple Silicon release
+
+on:
+  push:
+    branches: [fork-release/arm64-0.20.2-js2me.9]
+
+permissions:
+  contents: read
+
+jobs:
+  macos-arm64:
+    if: github.repository == 'js2me/paseo'
+    runs-on: macos-26
+    timeout-minutes: 65
+    permissions:
+      contents: write
+    env:
+      TAG: fork-desktop-v0.20.2-js2me.9
+      DESKTOP_VERSION: 0.20.2-js2me.9
+      SOURCE_COMMIT: 3d7d5185cbe3158bae71ace09a2182e71b387caf
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: refs/tags/fork-desktop-v0.20.2-js2me.9
+          persist-credentials: false
+      - name: Verify release source and native runner
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          test "$(uname -m)" = arm64
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: node scripts/npm-retry.mjs ci
+      - name: Set desktop version
+        run: npm pkg set version="$DESKTOP_VERSION" --workspace=@getpaseo/desktop
+      - name: Build installer and run packaged smoke
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          EP_GH_IGNORE_TIME: "true"
+          NODE_OPTIONS: --max-old-space-size=4096
+          PASEO_DESKTOP_SMOKE: "1"
+          PASEO_DESKTOP_SMOKE_ARTIFACT_DIR: ${{ runner.temp }}/desktop-smoke
+        run: npm run build:desktop -- --mac dmg --arm64 -c.mac.notarize=false -c.mac.identity=- --publish never -c.publish.releaseType=prerelease -c.publish.channel=beta
+      - name: Publish Apple Silicon installer to the existing fork release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish)" = "$SOURCE_COMMIT"
+          cd packages/desktop/release
+          installer="Paseo-$DESKTOP_VERSION-arm64.dmg"
+          test -f "$installer"
+          sha256sum "$installer" > "$installer.sha256"
+          gh release upload "$TAG" "$installer" "$installer.sha256" --repo "$GITHUB_REPOSITORY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: desktop-smoke-macos-arm64
+          path: ${{ runner.temp }}/desktop-smoke
+          if-no-files-found: ignore
