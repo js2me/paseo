@@ -80,6 +80,7 @@ import {
   activateSidebarHostSettingsWithKeyboard,
   bindCommandCenterToEnter,
 } from "../support/helpers/settings";
+import { expectHostsSettingsOpen, manageHostsButton } from "../support/helpers/hosts";
 import { getServerId } from "../support/helpers/server-id";
 import { startIsolatedHostDaemon } from "../support/helpers/isolated-host-daemon";
 import { expectAppRoute } from "../support/helpers/route-assertions";
@@ -112,24 +113,25 @@ test.describe("Settings sidebar scroll position", () => {
     await expectSettingsSidebarScrollOffset(page, 0);
   });
 
-  test("updates appearance without losing the detail scroll or form edits", async ({ page }) => {
+  test("updates typography and normalizes font sizes in one Appearance visit", async ({ page }) => {
     await gotoAppShell(page);
     await openSettings(page);
     await openSettingsSection(page, "appearance");
-    const { offset, keywordColor } = await revealSettingsSyntaxTheme(page);
-    await changeSettingsSyntaxTheme(page, "Dracula");
-    await expectSettingsDetailScrollOffset(page, offset);
-    await expectSettingsSyntaxColorChanged(page, keywordColor);
-    await changeSettingsTypography(page);
-  });
 
-  test("shows normalized font sizes after committing out-of-range and empty values", async ({
-    page,
-  }) => {
-    await gotoAppShell(page);
-    await openSettings(page);
-    await openSettingsSection(page, "appearance");
-    await normalizeSettingsFontSizes(page);
+    await test.step("change the syntax theme without losing the detail scroll", async () => {
+      const { offset, keywordColor } = await revealSettingsSyntaxTheme(page);
+      await changeSettingsSyntaxTheme(page, "Dracula");
+      await expectSettingsDetailScrollOffset(page, offset);
+      await expectSettingsSyntaxColorChanged(page, keywordColor);
+    });
+
+    await test.step("apply valid font edits to Settings and the preview", async () => {
+      await changeSettingsTypography(page);
+    });
+
+    await test.step("normalize out-of-range and empty font sizes on commit", async () => {
+      await normalizeSettingsFontSizes(page);
+    });
   });
 
   test("keeps the sidebar context through interface font changes", async ({ page }) => {
@@ -748,6 +750,18 @@ test.describe("Settings — compact master-detail", () => {
 
     await goBackInSettings(page);
     await expectAppRoute(page, workspaceRoute);
+
+    await test.step("the picker's cog opens Hosts and backs through the same way", async () => {
+      await page.getByTestId("sidebar-hosts-trigger").click();
+      await manageHostsButton(page).click();
+      await expectHostsSettingsOpen(page);
+
+      await goBackInSettings(page);
+      await expectCompactSettingsList(page);
+
+      await goBackInSettings(page);
+      await expectAppRoute(page, workspaceRoute);
+    });
   });
 
   test("switching the host picker on the settings list scopes host rows without navigating", async ({
