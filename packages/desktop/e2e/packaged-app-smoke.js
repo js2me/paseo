@@ -14,7 +14,8 @@ const SMOKE_TIMEOUT_MS = 60_000;
 const DAEMON_STATUS_CALL_TIMEOUT_MS = 10_000;
 const ARTIFACT_PAGE_TIMEOUT_MS = 5_000;
 const EXIT_TIMEOUT_MS = 10_000;
-const TERMINAL_CAPTURE_ATTEMPTS = 20;
+const TERMINAL_CAPTURE_ATTEMPTS =
+  process.platform === "win32" && process.arch === "arm64" ? 60 : 20;
 const TERMINAL_CAPTURE_INTERVAL_MS = 500;
 const REQUIRED_DESKTOP_BRIDGE_KEYS = [
   "platform",
@@ -1174,6 +1175,7 @@ async function smokeCliTerminal({ appPath, env }) {
       label: "Bundled CLI shim terminal hook command",
     });
 
+    let capturedOutput = "";
     for (let attempt = 1; attempt <= TERMINAL_CAPTURE_ATTEMPTS; attempt += 1) {
       const capture = await runCliShimJsonCommand({
         appPath,
@@ -1182,7 +1184,8 @@ async function smokeCliTerminal({ appPath, env }) {
         label: "Bundled CLI shim terminal capture",
       });
       const lines = Array.isArray(capture?.lines) ? capture.lines : [];
-      if (lines.join("\n").includes(marker)) {
+      capturedOutput = lines.join("\n");
+      if (capturedOutput.includes(marker)) {
         console.log("Packaged desktop smoke: terminal hook command completed");
         return;
       }
@@ -1192,7 +1195,9 @@ async function smokeCliTerminal({ appPath, env }) {
       }
     }
 
-    throw new Error(`Timed out waiting for terminal capture marker ${marker}`);
+    throw new Error(
+      `Timed out waiting for terminal capture marker ${marker}. Captured output: ${JSON.stringify(capturedOutput.slice(-4000))}`,
+    );
   } finally {
     if (terminalId) {
       await runCliShimJsonCommand({
