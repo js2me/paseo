@@ -105,7 +105,28 @@ jobs:
           architecture: ${{ matrix.arch }}
           cache: npm
       - name: Install dependencies
+        if: matrix.name != 'windows-arm64'
         run: node scripts/npm-retry.mjs ci
+      - name: Install dependencies on Windows ARM64
+        if: matrix.name == 'windows-arm64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/npm-retry.mjs ci --ignore-scripts
+          # Cloudflare's workerd is only used for deployment and ships no Windows ARM64 binary.
+          node --input-type=commonjs <<'NODE'
+          const fs = require("node:fs");
+          const { packages } = require("./package-lock.json");
+          for (const path of Object.keys(packages)) {
+            if (!/(^|\/)node_modules\/workerd$/.test(path)) continue;
+            const manifest = `${path}/package.json`;
+            if (!fs.existsSync(manifest)) continue;
+            const pkg = JSON.parse(fs.readFileSync(manifest, "utf8"));
+            delete pkg.scripts.postinstall;
+            fs.writeFileSync(manifest, JSON.stringify(pkg, null, 2) + "\n");
+          }
+          NODE
+          npm rebuild
       - name: Install Linux smoke display
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb xauth
