@@ -805,7 +805,6 @@ test.describe("Workspace panes", () => {
     const first = await withWorkspace({ prefix: "deck-expiry-first-" });
     const second = await withWorkspace({ prefix: "deck-expiry-second-" });
     const third = await withWorkspace({ prefix: "deck-expiry-third-" });
-    const oneMinute = 60_000;
 
     await page.clock.install();
     await gotoAppShell(page);
@@ -816,11 +815,11 @@ test.describe("Workspace panes", () => {
     );
 
     await selectWorkspace(page, second.workspaceId);
-    await page.clock.fastForward(9 * oneMinute);
+    await page.clock.fastForward(54_000);
     await expectNodeConnected(composer);
 
     await selectWorkspace(page, third.workspaceId);
-    await page.clock.fastForward(2 * oneMinute);
+    await page.clock.fastForward(12_000);
     await expect.poll(() => isRenderedNodeConnected(composer)).toBe(false);
   });
 });

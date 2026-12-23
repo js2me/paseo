@@ -22,7 +22,7 @@ const MOBILE_RESOURCE_BUDGETS: PlatformResourceBudgets = {
 };
 
 const WEB_RESOURCE_BUDGETS: PlatformResourceBudgets = {
-  workspaceDeckRetentionLimit: 10,
+  workspaceDeckRetentionLimit: 3,
   mountedTabsPerPane: 3,
   hiddenTimelineRetentionLimit: 8,
   sourceFileBudgets: { highlighted: 10 * 1024 * 1024, plain: 50 * 1024 * 1024 },

@@ -5,7 +5,7 @@ import type { WorkspaceRef } from "../../workspace/ref";
 export const WORKSPACE_DECK_MAX_MOUNTED_WORKSPACES = resolveResourceBudgets({
   isNative: false,
 }).workspaceDeckRetentionLimit;
-export const WORKSPACE_DECK_INACTIVE_TTL_MS = 10 * 60 * 1000;
+export const WORKSPACE_DECK_INACTIVE_TTL_MS = 60 * 1000;
 
 export interface RetainedWorkspaceSelection {
   selection: WorkspaceRef;
